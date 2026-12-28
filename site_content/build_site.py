@@ -73,6 +73,11 @@ REDIRECTS = {
     "/documentation/": "/docs/",
     "/news/": "/blog/",
 }
+ASSET_REDIRECTS = {
+    "/assets/favicon-180.png": "/assets/favicon-64.png",
+    "/assets/favicon.png": "/assets/favicon-64.png",
+    "/assets/logo.png": "/assets/logo-current.png",
+}
 ACCOUNT_PREVIEW = {
     "/early-access": (
         "Early Access",
@@ -1038,8 +1043,15 @@ def build(
         for old, new in redirects.items():
             if new not in pages or old in pages:
                 raise ValueError("Invalid static redirect")
+        if any(
+            not (staged / new.lstrip("/")).is_file() for new in ASSET_REDIRECTS.values()
+        ):
+            raise ValueError("Missing static asset redirect destination")
         (staged / "_redirects").write_text(
-            "".join(f"{old} {new} 301\n" for old, new in sorted(redirects.items()))
+            "".join(
+                f"{old} {new} 301\n"
+                for old, new in sorted((redirects | ASSET_REDIRECTS).items())
+            )
         )
         headers = (
             "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin\n"

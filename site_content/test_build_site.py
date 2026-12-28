@@ -3,6 +3,7 @@ from xml.etree import ElementTree
 
 import pytest
 from build_site import build, read_analytics
+from PIL import Image
 
 
 def published(slug, title):
@@ -193,3 +194,21 @@ def test_analytics_markup_is_limited_to_public_marketing_and_published_pages(tmp
         f'href="{youtube}" rel="noreferrer">OctaScene on YouTube'
         in (output / "docs/index.html").read_text()
     )
+
+
+def test_packaged_icons_decode_and_legacy_icon_routes_use_verified_destinations(
+    tmp_path,
+):
+    output = tmp_path / "site"
+    build(output, profile="marketing")
+    for icon in ("favicon-32.png", "favicon-64.png", "logo-current.png"):
+        with Image.open(output / "assets" / icon) as image:
+            image.verify()
+    redirects = (output / "_redirects").read_text()
+    for old, new in (
+        ("favicon-180.png", "favicon-64.png"),
+        ("favicon.png", "favicon-64.png"),
+        ("logo.png", "logo-current.png"),
+    ):
+        assert not (output / "assets" / old).exists()
+        assert f"/assets/{old} /assets/{new} 301" in redirects
