@@ -2,7 +2,7 @@
   {
     "slug": "getting-started",
     "title": "Getting started",
-    "description": "Set up a small documentary project and run a first local production pass.",
+    "description": "Set up a small documentary project with one chapter, a working script and your own media. Review planned shots and try a first local export.",
     "categories": [
       "start"
     ],
@@ -15,7 +15,7 @@
   {
     "slug": "installation",
     "title": "Installation",
-    "description": "Check qualification and learn how to preserve your work during installation.",
+    "description": "Learn how to check a qualified OctaScene Creator Beta release, protect existing project files and open a small test project after installation.",
     "categories": [
       "start"
     ],
@@ -23,12 +23,13 @@
     "related": [
       "system-requirements",
       "beta-access"
-    ]
+    ],
+    "public_body": "## Choose a qualified release\n\nOctaScene is preparing controlled Creator Beta access. Review [download availability](/downloads) for the current status and [request early access](/early-access) by email. When a release is offered to your account, check the platform and requirements in its release notes.\n\n## Protect existing work\n\nBack up any existing project and its source media. After installation, open a small test project and confirm that you can find and play its source media before opening active work."
   },
   {
     "slug": "system-requirements",
     "title": "System requirements",
-    "description": "Understand what to verify before running a local documentary production.",
+    "description": "Check the operating system, processor architecture, storage and media paths declared for the specific qualified OctaScene release you plan to use.",
     "categories": [
       "start"
     ],
@@ -36,12 +37,13 @@
     "related": [
       "installation",
       "rendering-export"
-    ]
+    ],
+    "public_body": "Use the operating system and processor architecture declared by the qualified release. macOS is the first planned distribution target. Check [download availability](/downloads) for the current release status.\n\n## Plan for media storage\n\nConfirm there is room for source media, working files and your exported cut. Verify that any external disks are mounted and use a small local project to check performance with media representative of your production."
   },
   {
     "slug": "account-registration",
     "title": "Account registration",
-    "description": "Understand passwordless verification and fixture account setup.",
+    "description": "Learn how email verification and account registration are intended to work for invited OctaScene Creator Beta participants when account access opens.",
     "categories": [
       "start"
     ],
@@ -49,12 +51,13 @@
     "related": [
       "beta-access",
       "privacy-account"
-    ]
+    ],
+    "public_body": "The Creator Beta plans to verify control of the email address associated with each invited account. Verification is part of account registration. Beta review determines whether an installer can be offered.\n\n## Request an invitation\n\nAccount registration is currently unavailable. [Request early access](/early-access) by email and use [account availability](/account) to check the current status."
   },
   {
     "slug": "beta-access",
     "title": "Creator Beta access",
-    "description": "Understand requests, approvals and installer availability.",
+    "description": "See how to request early access to OctaScene by email and how invitation review and release qualification affect Creator Beta installer availability.",
     "categories": [
       "start"
     ],
@@ -62,12 +65,13 @@
     "related": [
       "account-registration",
       "installation"
-    ]
+    ],
+    "public_body": "## Request Creator Beta access\n\nUse [Early Access](/early-access) to send an email request. Invitations are reviewed before account access opens. An invitation and a qualified release determine whether an eligible account can receive an installer.\n\n## Check availability\n\nSee [download availability](/downloads) for the current status."
   },
   {
     "slug": "production-workflow",
     "title": "Documentary workflow",
-    "description": "Follow the production sequence from script import to review and delivery.",
+    "description": "Follow a documentary from outline and shot list through narration timing, approval of source material and an independent check of the final cut.",
     "categories": [
       "make"
     ],
@@ -80,7 +84,7 @@
   {
     "slug": "script-editing",
     "title": "Script editing",
-    "description": "Organize narration, chapters and source notes before shot planning.",
+    "description": "Organize documentary narration into chapters, keep fact-check notes separate and review how revised wording affects shot plans and narration timing.",
     "categories": [
       "make"
     ],
@@ -93,7 +97,7 @@
   {
     "slug": "storyline-storyboard",
     "title": "Storyline and storyboard",
-    "description": "Review story beats, shots and visual continuity.",
+    "description": "Use editorial beats to plan documentary shots, choose sources and timing, and check that locations, people and story details stay consistent.",
     "categories": [
       "make"
     ],
@@ -106,7 +110,7 @@
   {
     "slug": "visual-production",
     "title": "Visual production",
-    "description": "Find and review suitable footage, stills and visual alternatives.",
+    "description": "Choose between licensed footage, your own media, graphics and generated alternatives. Review provenance and usage rights before adding a shot to the cut.",
     "categories": [
       "make"
     ],
@@ -119,7 +123,7 @@
   {
     "slug": "audio-production",
     "title": "Audio production",
-    "description": "Prepare narration and review transitions before mixing.",
+    "description": "Prepare documentary narration with a representative test section, review pauses and chapter transitions, and retain the original audio recordings.",
     "categories": [
       "make"
     ],
@@ -132,7 +136,7 @@
   {
     "slug": "graphics-studio",
     "title": "Graphics Studio",
-    "description": "Plan maps, explanatory graphics and motion for selected scenes.",
+    "description": "Plan documentary maps, charts and explanatory motion around what the audience needs to understand. Check sources and render a short test first.",
     "categories": [
       "make"
     ],
@@ -145,7 +149,7 @@
   {
     "slug": "video-editor",
     "title": "Video Editor",
-    "description": "Assemble approved material and inspect the actual delivery cut.",
+    "description": "Assemble approved footage, audio and graphics in the edit, then check transitions, missing media and the opening and closing frames before export.",
     "categories": [
       "finish"
     ],
@@ -158,7 +162,7 @@
   {
     "slug": "rendering-export",
     "title": "Rendering and export",
-    "description": "Prepare a local render and check the file you intend to deliver.",
+    "description": "Verify media paths, choose a short local test range and check the resulting pictures, audio and captions in an independent player before delivery.",
     "categories": [
       "finish"
     ],
@@ -171,7 +175,7 @@
   {
     "slug": "byok",
     "title": "Bring your own provider",
-    "description": "Understand provider connections and account-specific charges.",
+    "description": "Review supported OctaScene provider connections, keep credentials out of projects and verify authorization and charges before requesting live generation.",
     "categories": [
       "finish"
     ],
@@ -184,7 +188,7 @@
   {
     "slug": "troubleshooting",
     "title": "Troubleshooting",
-    "description": "Isolate common media, workspace and export failures.",
+    "description": "Isolate documentary media, workspace and export problems by checking the action, application version, source disks and destination for a small test.",
     "categories": [
       "finish"
     ],
@@ -197,7 +201,7 @@
   {
     "slug": "privacy-account",
     "title": "Privacy and account management",
-    "description": "Manage registered devices, email and optional preferences.",
+    "description": "Learn how invited accounts will manage verified email addresses, registered devices and optional privacy preferences when the account service opens.",
     "categories": [
       "finish"
     ],
@@ -205,6 +209,7 @@
     "related": [
       "account-registration",
       "byok"
-    ]
+    ],
+    "public_body": "When the account service opens, invited participants will be able to review verified email addresses and registered devices. [Account availability](/account) shows the current status.\n\n## Optional preferences\n\nPreferences for website analytics, optional newsletters and optional desktop usage analytics are separate choices. Contact support through [Early Access](/early-access) if you have a question about the controlled beta."
   }
 ]

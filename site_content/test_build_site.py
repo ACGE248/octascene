@@ -212,3 +212,73 @@ def test_packaged_icons_decode_and_legacy_icon_routes_use_verified_destinations(
     ):
         assert not (output / "assets" / old).exists()
         assert f"/assets/{old} /assets/{new} 301" in redirects
+
+
+def test_marketing_metadata_and_canonical_inventory(tmp_path):
+    output = tmp_path / "launch"
+    report = build(output, profile="marketing")
+    public = {item["route"]: item for item in report if item["indexed"]}
+    assert len(public) == 29
+    locs = ElementTree.parse(output / "sitemap.xml").findall(".//{*}loc")
+    assert sorted(loc.text for loc in locs) == sorted(item["canonical"] for item in public.values())
+    for route, item in public.items():
+        assert item["canonical_consistent"] and item["canonical_count"] == 1
+        assert item["title_count"] == item["description_count"] == 1
+        assert item["has_description"] and item["language"] == "en"
+        assert not item["duplicate_title"] and not item["duplicate_description"]
+        assert not item["broken_links"] and not item["redirect_links"] and not item["missing_alt"]
+        headings = item["headings"]
+        assert headings[0] == 1 and headings.count(1) == 1
+        assert all(second <= first + 1 for first, second in zip(headings, headings[1:]))
+        social = item["social_metadata"]
+        assert social["og:url"] == [item["canonical"]]
+        assert social["og:type"] == ["website"]
+        assert social["twitter:card"] == ["summary_large_image"]
+        for field in ("title", "description", "image"):
+            assert social[f"og:{field}"] == social[f"twitter:{field}"]
+            assert len(social[f"og:{field}"]) == 1 and social[f"og:{field}"][0]
+        assert social["og:image"] == ["https://octascene.com/assets/hero-left-social.jpg"]
+    with Image.open(output / "assets/hero-left-social.jpg") as image:
+        assert image.format == "JPEG" and image.size == (600, 315)
+    organization = next(item for item in public["/"]["schema"] if item["@type"] == "Organization")
+    assert organization["@id"] == "https://octascene.com/#organization"
+    assert organization["sameAs"] == ["https://www.youtube.com/@octascene"]
+    with Image.open(output / "assets/logo-192.png") as image:
+        assert image.size == (organization["logo"]["width"], organization["logo"]["height"])
+
+    redirects = dict(line.split()[:2] for line in (output / "_redirects").read_text().splitlines())
+    assert not redirects.keys() & redirects.values()
+    assert redirects["/docs/getting-started/index.html"] == "/docs/getting-started/"
+    assert redirects["/learn/getting-started/index.html"] == "/docs/getting-started/"
+    assert redirects["/404"] == redirects["/404.html"] == "/not-found"
+    assert not (output / "not-found.html").exists()
+    assert "favicon-64.png" in (output / "features/project-script.html").read_text()
+    assert (output / "docs/account-registration/index.html").read_text().find("synthetic addresses") == -1
+
+
+def test_editorial_heading_anchors_and_legacy_links_keep_query_and_fragment(tmp_path):
+    from build_site import canonicalize_links
+
+    article = {
+        **published("anchor-fixture", "Offline anchor fixture"),
+        "body": "# Main section\n\n#### Section 2\n\n## Section\n\n## Section\n\n"
+        "[Jump](#section-3)\n\n[Guide](/learn/?label=x%2Fy&label=z#content-search)",
+    }
+    projection = tmp_path / "projection.json"
+    projection.write_text(json.dumps([article]))
+    output = tmp_path / "launch"
+    report = build(output, projection, profile="marketing")
+    page = next(item for item in report if item["route"] == "/blog/anchor-fixture/")
+    html = (output / "blog/anchor-fixture/index.html").read_text()
+    assert page["headings"].count(1) == 1
+    assert not page["broken_links"] and not page["redirect_links"]
+    assert '<h3 id="section-2">' in html and '<h3 id="section-3">' in html
+    assert 'href="/docs/?label=x%2Fy&amp;label=z#content-search"' in html
+    assert "loading=\"lazy\"" not in html and 'fetchpriority="high"' in html
+    article_schema = next(item for item in page["schema"] if item["@type"] == "BlogPosting")
+    assert article_schema["publisher"] == {"@id": "https://octascene.com/#organization"}
+    assert 'twitter:image" content="https://octascene.com/assets/timeline-social.jpg"' in html
+    assert canonicalize_links(
+        '<a href="http://www.octascene.com/features.html?q=%2F#x">Project</a>',
+        "/", {"/features.html": "/features"},
+    ) == '<a href="/features?q=%2F#x">Project</a>'

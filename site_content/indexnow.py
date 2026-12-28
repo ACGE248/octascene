@@ -140,16 +140,18 @@ def inventory(report, site, route_file):
             html,
             re.DOTALL,
         )
+        filenames = set(re.findall(
+            r"\bassets/([a-z0-9][a-z0-9.-]*\.(?:avif|jpe?g|png|svg|webp))\b",
+            "\n".join([main[1], *metadata]),
+        ))
+        if route == "/":
+            # The homepage hero backgrounds are referenced from CSS.
+            filenames.update(("hero-left.jpg", "hero-right.jpg"))
         media = {}
-        for fragment in [main[1], *metadata]:
-            for filename in re.findall(
-                r"\bassets/([a-z0-9][a-z0-9.-]*\.(?:avif|jpe?g|png|svg|webp))\b",
-                fragment,
-            ):
-                if filename not in media:
-                    asset = site / "assets" / filename
-                    if asset.is_file():
-                        media[filename] = sha256(asset.read_bytes()).hexdigest()
+        for filename in filenames:
+            asset = site / "assets" / filename
+            if asset.is_file():
+                media[filename] = sha256(asset.read_bytes()).hexdigest()
         fingerprint = json.dumps(
             [route, metadata, main[1], media], ensure_ascii=False, sort_keys=True
         ).encode()

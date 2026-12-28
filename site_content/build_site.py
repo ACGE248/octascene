@@ -8,7 +8,7 @@ import tempfile
 from collections import Counter
 from datetime import date, datetime, timezone
 from email.utils import format_datetime
-from html import escape
+from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit, urlunsplit
@@ -21,6 +21,11 @@ from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parents[1]
 SITE = "https://octascene.com"
 YOUTUBE = "https://www.youtube.com/@octascene"
+ORGANIZATION_ID = SITE + "/#organization"
+PUBLIC_HOSTS = {"octascene.com", "www.octascene.com"}
+DEFAULT_SHARE_IMAGE = "/assets/hero-left-social.jpg"
+SHARE_SIZE = (600, 315)
+NOT_FOUND_PATH = "/not-found"
 ANALYTICS_IDS = {
     "cloudflare_token": r"[a-f0-9]{32}",
     "ga4_measurement_id": r"G-[A-Z0-9]{5,24}",
@@ -46,34 +51,37 @@ MENU = (
     ("/account", "My Account"),
 )
 DESCRIPTIONS = {
-    "index.html": "Plan documentaries with a local production workflow for scripts, storyboards, media and editing.",
-    "features.html": "Explore OctaScene production tools for script planning, narration, asset review and editing.",
-    "roadmap.html": "See current OctaScene workflows, controlled Creator Beta plans and future product directions.",
-    "showcase.html": "See sample scene artwork and an illustrated local production timeline.",
-    "early-access.html": "Read how to register interest in the controlled OctaScene Creator Beta.",
+    "index.html": "Plan a long-form documentary in OctaScene, from scripts and storyboards to narration timing, media review, editing and local export.",
+    "features.html": "Explore OctaScene tools for script organization, storyboard decisions, narration timing, shot review, timeline validation and local export.",
+    "roadmap.html": "See what OctaScene is building for documentary creators, including the current production workflow, controlled Creator Beta and longer-term plans.",
+    "showcase.html": "Browse illustrated documentary scenes and a sample timeline that show how shot alternatives, narration and edits fit into the OctaScene workflow.",
+    "early-access.html": "Learn how to request early access to the controlled OctaScene Creator Beta by email and what to expect from the invitation review.",
     "account.html": "Verify an email address and manage access, devices and privacy preferences.",
     "downloads.html": "Review installer access and find compatible releases when qualification is complete.",
     "guide.html": "Find documentation for planning, editing and exporting a documentary in OctaScene.",
     "unsubscribe.html": "Remove your optional newsletter subscription with a private token.",
     "privacy.html": "Review candidate disclosures for the OctaScene account service and optional usage analytics.",
     "terms.html": "Review candidate Creator Beta access terms.",
-    "project-script.html": "Organize documentary projects and import or edit long-form scripts.",
-    "narration.html": "Explore narration generation, audio timing and voice workflows.",
-    "director.html": "Review story structure, scenes and editable shot plans.",
-    "generation-review.html": "Generate media using enabled connections and review alternatives by shot.",
-    "timeline-validation.html": "Review timing, missing media and coverage before export.",
-    "reliability-export.html": "Review recovery, local export and production cost records.",
+    "project-script.html": "Organize long-form scripts with chapters and a project structure that connects narration, scene planning, source media and revision notes.",
+    "narration.html": "Plan documentary narration, compare pacing and align spoken sections with scene and shot timing before preparing the audio for the edit.",
+    "director.html": "Turn documentary story beats into a reviewable shot plan and use direction notes to compare how individual scenes serve the larger story.",
+    "generation-review.html": "Compare shot alternatives, choose approved source media and review generated results from supported providers before adding them to an edit.",
+    "timeline-validation.html": "Review documentary scene timing, media coverage and missing assets before export, with checks that bring production gaps into view.",
+    "reliability-export.html": "Review project recovery, local export preparation and cost records for documentary productions, including what to verify before delivery.",
 }
 REDIRECTS = {
     "/guide": "/docs/",
     "/guide.html": "/docs/",
     "/learn": "/docs/",
     "/learn/": "/docs/",
+    "/learn/index.html": "/docs/",
     "/documentation": "/docs/",
     "/documentation/": "/docs/",
+    "/documentation/index.html": "/docs/",
     "/news/": "/blog/",
 }
 ASSET_REDIRECTS = {
+    "/favicon.ico": "/assets/favicon-64.png",
     "/assets/favicon-180.png": "/assets/favicon-64.png",
     "/assets/favicon.png": "/assets/favicon-64.png",
     "/assets/logo.png": "/assets/logo-current.png",
@@ -81,7 +89,7 @@ ASSET_REDIRECTS = {
 ACCOUNT_PREVIEW = {
     "/early-access": (
         "Early Access",
-        "Register interest in the controlled OctaScene Creator Beta.",
+        DESCRIPTIONS["early-access.html"],
         (
             "<p>Request early access by email. Creator Beta invitations are reviewed before account and installer access become available.</p>"
             '<p><a class="primary-button" href="mailto:support@octascene.com?subject=OctaScene%20Early%20Access">Request early access by email</a></p>'
@@ -148,19 +156,26 @@ def canonical_path(path):
     return path if path == "/404.html" else path.removesuffix(".html")
 
 
-def canonicalize_links(html, route):
-    def replace(match):
-        href = match[2]
-        parts = urlsplit(href)
-        if parts.scheme or parts.netloc or not parts.path:
-            return match[0]
-        absolute = urlsplit(urljoin(SITE + route, href))
-        href = urlunsplit(
-            ("", "", canonical_path(absolute.path), absolute.query, absolute.fragment)
-        )
-        return match[1] + href + match[3]
+def internal_link(href, route):
+    resolved = urlsplit(urljoin(SITE + route, href))
+    if resolved.scheme in {"http", "https"} and resolved.netloc in PUBLIC_HOSTS:
+        return resolved
+    return None
 
-    return re.sub(r'(<a\b[^>]*?\bhref=")([^"]+)(")', replace, html)
+
+def canonicalize_links(html, route, redirects):
+    def replace(match):
+        href = unescape(match[3])
+        if href.startswith(("#", "?")):
+            return match[0]
+        link = internal_link(href, route)
+        if link is None:
+            return match[0]
+        path = redirects.get(link.path, link.path)
+        target = urlunsplit(("", "", path, link.query, link.fragment))
+        return match[1] + match[2] + escape(target, quote=True) + match[2]
+
+    return re.sub(r"""(<a\b[^>]*?\s+href=)(["'])(.*?)\2""", replace, html, flags=re.IGNORECASE)
 
 
 def schema(value):
@@ -175,17 +190,30 @@ def safe_markdown(body):
     markdown = MarkdownIt("commonmark", {"html": False, "linkify": False})
     tokens = markdown.parse(body)
     contents = []
-    used = Counter()
+    used = set()
+    levels = []
+    heading_tag = ""
     for index, token in enumerate(tokens):
         if token.type == "heading_open":
+            source_level = int(token.tag[1:])
+            while levels and levels[-1] >= source_level:
+                levels.pop()
+            levels.append(source_level)
+            heading_tag = f"h{min(6, 1 + len(levels))}"
+            token.tag = heading_tag
             heading = tokens[index + 1].content
-            anchor = re.sub(r"[^a-z0-9]+", "-", heading.lower()).strip("-") or "section"
-            used[anchor] += 1
-            if used[anchor] > 1:
-                anchor += f"-{used[anchor]}"
+            base = re.sub(r"[^a-z0-9]+", "-", heading.lower()).strip("-") or "section"
+            anchor = base
+            suffix = 2
+            while anchor in used:
+                anchor = f"{base}-{suffix}"
+                suffix += 1
+            used.add(anchor)
             token.attrSet("id", anchor)
             if token.tag in {"h2", "h3"}:
                 contents.append((anchor, heading))
+        elif token.type == "heading_close":
+            token.tag = heading_tag
         for child in token.children or []:
             if child.type == "image":
                 source = child.attrGet("src") or ""
@@ -205,7 +233,10 @@ def safe_markdown(body):
                     if not re.fullmatch(r"#[a-z0-9-]+", address):
                         raise ValueError("Invalid Markdown section link")
                 else:
-                    child.attrSet("href", canonical_path(url(address)))
+                    link = urlsplit(address)
+                    if link.scheme or link.netloc or (link.fragment and not KEY.fullmatch(link.fragment)):
+                        raise ValueError("Invalid Markdown section link")
+                    child.attrSet("href", urlunsplit(("", "", url(link.path), link.query, link.fragment)))
     return markdown.renderer.render(tokens, markdown.options, {}), contents
 
 
@@ -319,26 +350,37 @@ def metadata(
     title,
     description,
     canonical,
-    image="/assets/hero-left.jpg",
+    image=DEFAULT_SHARE_IMAGE,
     *,
     private=False,
     article=False,
+    social_title=None,
+    social_description=None,
 ):
     card = "article" if article else "website"
+    social_title = social_title or title
+    social_description = social_description or description
+    image_url = SITE + url(image)
     values = "".join(
         f'<meta property="og:{name}" content="{escape(value, quote=True)}">'
         for name, value in (
             ("type", card),
-            ("title", title),
-            ("description", description),
+            ("title", social_title),
+            ("description", social_description),
             ("url", SITE + url(canonical)),
-            ("image", SITE + url(image)),
+            ("image", image_url),
+            ("image:type", "image/jpeg"),
+            ("image:width", str(SHARE_SIZE[0])),
+            ("image:height", str(SHARE_SIZE[1])),
         )
     )
     return (
         f'<meta name="description" content="{escape(description, quote=True)}">'
         f'<link rel="canonical" href="{SITE}{canonical}">{values}'
         '<meta name="twitter:card" content="summary_large_image">'
+        f'<meta name="twitter:title" content="{escape(social_title, quote=True)}">'
+        f'<meta name="twitter:description" content="{escape(social_description, quote=True)}">'
+        f'<meta name="twitter:image" content="{escape(image_url, quote=True)}">'
         '<link rel="alternate" type="application/rss+xml" title="OctaScene Blog" href="/blog/feed.xml">'
         + ('<meta name="robots" content="noindex, nofollow">' if private else "")
     )
@@ -352,19 +394,26 @@ def page(
     *,
     trail=(),
     data=(),
-    image="/assets/hero-left.jpg",
+    image=DEFAULT_SHARE_IMAGE,
     private=False,
     canonical=None,
+    social_title=None,
+    social_description=None,
 ):
     canonical = canonical or route
     crumb_html, crumb_schema = crumbs(trail)
     markup = [*data]
     if trail and not private:
         markup.append(crumb_schema)
+    head = metadata(
+        title, description, canonical, image, private=private,
+        article=any(item.get("@type") == "BlogPosting" for item in data),
+        social_title=social_title, social_description=social_description,
+    )
     return f"""<!doctype html>
 <html lang="en" data-theme="dark">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{escape(title)} · OctaScene</title>{metadata(title, description, canonical, image, private=private, article=any(item.get("@type") == "BlogPosting" for item in data))}
+<title>{escape(title)} · OctaScene</title>{head}
 <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/webacc.css"><link rel="stylesheet" href="/content.css">
 <link rel="icon" href="/assets/favicon-64.png">{"".join(map(schema, markup))}
 </head><body>{header()}<main class="webacc-main content-main">{crumb_html}<h1>{escape(title)}</h1>{body}</main>
@@ -377,8 +426,13 @@ class Inventory(HTMLParser):
         super().__init__()
         self.title = ""
         self.in_title = False
-        self.description = None
-        self.canonical = None
+        self.title_count = 0
+        self.descriptions = []
+        self.canonicals = []
+        self.social = {}
+        self.language = None
+        self.headings = []
+        self.schema_data = []
         self.noindex = False
         self.missing_alt = 0
         self.links = []
@@ -388,14 +442,24 @@ class Inventory(HTMLParser):
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
+        if tag == "html":
+            self.language = attrs.get("lang")
         if tag == "title":
             self.in_title = True
-        if tag == "meta" and attrs.get("name") == "description":
-            self.description = attrs.get("content")
-        if tag == "meta" and attrs.get("name") == "robots":
-            self.noindex |= "noindex" in (attrs.get("content") or "")
-        if tag == "link" and attrs.get("rel") == "canonical":
-            self.canonical = attrs.get("href")
+            self.title_count += 1
+        if tag in {"h1", "h2", "h3", "h4", "h5", "h6"}:
+            self.headings.append(int(tag[1]))
+        if tag == "meta":
+            name = attrs.get("name", "").lower()
+            property_name = attrs.get("property", "").lower()
+            if name == "description":
+                self.descriptions.append(attrs.get("content"))
+            if name == "robots":
+                self.noindex |= "noindex" in (attrs.get("content") or "").lower()
+            if property_name.startswith("og:") or name.startswith("twitter:"):
+                self.social.setdefault(property_name or name, []).append(attrs.get("content"))
+        if tag == "link" and "canonical" in attrs.get("rel", "").lower().split():
+            self.canonicals.append(attrs.get("href"))
         if tag == "a" and attrs.get("href"):
             self.links.append(attrs["href"])
         if "id" in attrs:
@@ -415,7 +479,17 @@ class Inventory(HTMLParser):
         if self.in_title:
             self.title += text.strip()
         if self.in_schema:
-            self.schemas.append(json.loads(text)["@type"])
+            data = json.loads(text)
+            self.schemas.append(data["@type"])
+            self.schema_data.append(data)
+
+    @property
+    def description(self):
+        return self.descriptions[0] if self.descriptions else None
+
+    @property
+    def canonical(self):
+        return self.canonicals[0] if self.canonicals else None
 
 
 def route_file(route):
@@ -529,12 +603,17 @@ def approved_articles(projection):
     )
 
 
-def responsive_image(asset, alt, css_class=""):
+def share_image(asset):
+    return f"/assets/{Path(asset).stem}-social.jpg"
+
+
+def responsive_image(asset, alt, css_class="", *, priority=False):
     stem = Path(asset).stem
+    loading = 'fetchpriority="high"' if priority else 'loading="lazy"'
     return (
         f'<img class="{css_class}" src="/assets/{stem}-960.webp" srcset="/assets/{stem}-480.webp 480w, '
         f'/assets/{stem}-960.webp 960w" sizes="(max-width: 640px) 90vw, 960px" '
-        f'alt="{escape(alt, quote=True)}" width="960" height="540" loading="lazy" decoding="async">'
+        f'alt="{escape(alt, quote=True)}" width="960" height="540" {loading} decoding="async">'
     )
 
 
@@ -543,7 +622,7 @@ def article_html(article, entries):
     route = article["route"]
     title = article["title"]
     photo = article.get("featured_image")
-    image = "/assets/" + (article.get("social_image") or photo or "hero-left.jpg")
+    image = share_image(article.get("social_image") or photo or "hero-left.jpg")
     social = article.get("social_title") or article["seo_title"]
     social_desc = article.get("social_description") or article["description"]
     author_url = f"/blog/author/{article['author']}/"
@@ -562,7 +641,7 @@ def article_html(article, entries):
             + "</p>"
         )
     if photo:
-        details += responsive_image(photo, article["image_alt"], "content-featured")
+        details += responsive_image(photo, article["image_alt"], "content-featured", priority=True)
     if len(toc) > 1:
         details += (
             '<nav aria-label="Article contents"><ul>'
@@ -596,6 +675,7 @@ def article_html(article, entries):
         "datePublished": article["published_at"],
         "dateModified": article["modified_at"],
         "image": SITE + image,
+        "publisher": {"@id": ORGANIZATION_ID},
         "author": {
             "@type": "Organization" if article["author"] == "octascene" else "Person",
             "name": article["author_name"],
@@ -611,19 +691,14 @@ def article_html(article, entries):
         trail=[("/", "Home"), ("/blog/", "Blog"), (route, title)],
         data=[data],
         image=image,
+        social_title=social,
+        social_description=social_desc,
     )
     start, end = result.index("<title>"), result.index("</title>")
-    result = result[:start] + f"<title>{escape(article['seo_title'])}" + result[end:]
-    for name, value in (("title", social), ("description", social_desc)):
-        result = re.sub(
-            rf'(<meta property="og:{name}" content=")[^"]*',
-            lambda match, replacement=value: match[1] + escape(replacement, quote=True),
-            result,
-        )
-    return result
+    return result[:start] + f"<title>{escape(article['seo_title'])}" + result[end:]
 
 
-def learn_pages():
+def learn_pages(*, marketing=False):
     topics = json.loads((ROOT / "site_content/learn.json").read_text())
     entries = [{**item, "route": f"/docs/{slug(item['slug'])}/"} for item in topics]
     first_in_category = {}
@@ -631,7 +706,7 @@ def learn_pages():
         first_in_category.setdefault(slug(item["categories"][0]), item)
     landing = listing(
         "Learning center",
-        "Public guides for organizing, producing and exporting documentaries.",
+        "Explore OctaScene guides for organizing documentary scripts, planning shots, reviewing narration and media, and checking a local export.",
         "/docs/",
         entries,
     )
@@ -655,7 +730,8 @@ def learn_pages():
         ),
     )
     for index, item in enumerate(entries):
-        body, _ = safe_markdown(item["body"])
+        source = item.get("public_body", item["body"]) if marketing else item["body"]
+        body, _ = safe_markdown(source)
         navigation = (
             '<nav class="content-topics" aria-label="Previous and next guides">'
         )
@@ -720,7 +796,7 @@ def rss(entries):
     return tostring(root, encoding="utf-8", xml_declaration=True)
 
 
-def check_pages(pages, redirects, *, preview=False):
+def check_pages(pages, redirects, assets, *, preview=False):
     info = {}
     for route, html in pages.items():
         parsed = Inventory()
@@ -730,52 +806,52 @@ def check_pages(pages, redirects, *, preview=False):
     counts_desc = Counter(entry.description for entry in info.values())
     report = []
     for route, item in sorted(info.items()):
-        broken = []
+        broken = set()
+        redirect_links = set()
         for href in item.links:
-            parts = urlsplit(href)
-            if parts.scheme or parts.netloc or (not parts.path and not parts.fragment):
+            parts = internal_link(href, route)
+            if parts is None:
                 continue
-            if not parts.path:
-                target = route
-            elif parts.path.startswith("/"):
-                target = parts.path
-            else:
-                base = SITE + route
-                target = urlsplit(urljoin(base, parts.path)).path
-            if target == "/index.html":
-                target = "/"
-            target = redirects.get(target, target)
+            target = redirects.get(parts.path, parts.path)
+            if parts.path != target or parts.scheme != "https" or parts.netloc != "octascene.com":
+                redirect_links.add(href)
             destination = info.get(target)
-            if (
-                destination is None
-                and (target.endswith((".html", "/")) or not Path(target).suffix)
-                or destination is not None
-                and parts.fragment
-                and parts.fragment not in destination.ids
-            ):
-                broken.append(href)
-        canonical = item.canonical == SITE + route
+            if destination is None and target not in assets:
+                broken.add(href)
+            if destination is not None and parts.fragment and unquote(parts.fragment) not in destination.ids:
+                broken.add(href)
+        canonical = item.canonicals == [SITE + route]
         report.append(
             {
                 "route": route,
                 "title": item.title,
-                "has_description": bool(item.description),
+                "title_count": item.title_count,
+                "description": item.description,
+                "description_count": len(item.descriptions),
+                "has_description": bool((item.description or "").strip()),
+                "language": item.language,
+                "headings": item.headings,
+                "social_metadata": item.social,
                 "duplicate_title": bool(item.title and counts_title[item.title] > 1),
                 "duplicate_description": bool(
                     item.description and counts_desc[item.description] > 1
                 ),
                 "missing_alt": item.missing_alt,
-                "broken_links": sorted(set(broken)),
+                "broken_links": sorted(broken),
+                "redirect_links": sorted(redirect_links),
+                "canonical_count": len(item.canonicals),
+                "noindex": item.noindex,
                 "canonical": item.canonical,
                 "canonical_consistent": canonical,
                 "indexed": canonical and not item.noindex and not preview,
                 "structured_data": item.schemas,
+                "schema": item.schema_data,
             }
         )
     return report
 
 
-def copy_assets(output, *, fixture):
+def copy_assets(output, *, fixture, share_assets):
     for name in (
         "styles.css",
         "features.css",
@@ -809,6 +885,20 @@ def copy_assets(output, *, fixture):
                         quality=78,
                         method=4,
                     )
+                if asset.name in share_assets:
+                    share = ImageOps.fit(
+                        ImageOps.exif_transpose(original).convert("RGB"),
+                        SHARE_SIZE,
+                        Image.Resampling.LANCZOS,
+                    )
+                    share.save(
+                        output / share_image(asset.name).lstrip("/"),
+                        "JPEG",
+                        quality=83,
+                        optimize=True,
+                    )
+    with Image.open(target / "logo-current.png") as logo:
+        logo.resize((192, 192), Image.Resampling.LANCZOS).save(target / "logo-192.png", optimize=True)
 
 
 def build(
@@ -849,20 +939,23 @@ def build(
         parsed = Inventory()
         parsed.feed(html)
         existing = re.compile(
-            r'<(?:meta|link)\b[^>]*(?:property="og:[^"]*"|name="(?:description|robots|twitter:card)"|rel="canonical")[^>]*>',
+            r'<(?:meta|link)\b[^>]*(?:property="og:[^"]*"|name="(?:description|robots|twitter:[^"]+)"|rel="canonical")[^>]*>',
             re.IGNORECASE,
         )
         html = existing.sub("", html)
         description = DESCRIPTIONS[source.name]
-        extra = ""
+        extra = "" if re.search(r'<link\b[^>]*rel="icon"', html, re.IGNORECASE) else (
+            '<link rel="icon" href="/assets/favicon-64.png" sizes="64x64" type="image/png">'
+        )
         if route == "/":
             extra += schema(
                 {
                     "@context": "https://schema.org",
                     "@type": "Organization",
+                    "@id": ORGANIZATION_ID,
                     "name": "OctaScene",
-                    "url": SITE,
-                    "logo": SITE + "/assets/logo-current.png",
+                    "url": SITE + "/",
+                    "logo": {"@type": "ImageObject", "url": SITE + "/assets/logo-192.png", "width": 192, "height": 192},
                     "sameAs": [YOUTUBE],
                 }
             )
@@ -870,8 +963,10 @@ def build(
                 {
                     "@context": "https://schema.org",
                     "@type": "WebSite",
+                    "@id": SITE + "/#website",
                     "name": "OctaScene",
-                    "url": SITE,
+                    "url": SITE + "/",
+                    "publisher": {"@id": ORGANIZATION_ID},
                 }
             )
         if route == "/features":
@@ -881,6 +976,8 @@ def build(
                     "@type": "SoftwareApplication",
                     "name": "OctaScene",
                     "applicationCategory": "MultimediaApplication",
+                    "url": SITE + route,
+                    "publisher": {"@id": ORGANIZATION_ID},
                     "description": description,
                 }
             )
@@ -947,7 +1044,7 @@ def build(
             if kind == "tag"
             else f"about {title}"
         )
-        description = f"Browse OctaScene articles {byline}."
+        description = f"Browse OctaScene articles {byline} and find practical reading for the next step in your documentary workflow."
         if kind == "author" and items[0].get("author_bio"):
             description += " " + items[0]["author_bio"]
         pages[route] = listing(
@@ -955,7 +1052,7 @@ def build(
         )
     pages["/blog/"] = listing(
         "Blog",
-        "Practical documentary production and local editing articles.",
+        "Read OctaScene articles on documentary production, including script and storyboard planning, media review, local editing and export.",
         "/blog/",
         entries,
         groups=[("/blog/search/", "Search"), *topic_links],
@@ -968,15 +1065,17 @@ def build(
         entries,
         published=True,
     )
-    guides = dict(learn_pages())
+    guides = dict(learn_pages(marketing=not fixture))
     pages.update(guides)
     for route in guides:
         legacy = route.replace("/docs/", "/learn/", 1)
         redirects[legacy] = route
         redirects[legacy.rstrip("/")] = route
+        redirects[legacy + "index.html"] = route
     for route in pages:
-        if route.startswith("/blog/") and route.endswith("/"):
+        if route != "/" and route.endswith("/"):
             redirects[route.rstrip("/")] = route
+            redirects[route + "index.html"] = route
     pages["/404.html"] = page(
         "/404.html",
         "Page not found",
@@ -999,7 +1098,11 @@ def build(
     ) as temporary:
         staged = Path(temporary) / "site"
         staged.mkdir()
-        copy_assets(staged, fixture=fixture)
+        share_assets = {"hero-left.jpg"} | {
+            article.get("social_image") or article.get("featured_image") or "hero-left.jpg"
+            for article in entries
+        }
+        copy_assets(staged, fixture=fixture, share_assets=share_assets)
         if enabled_analytics:
             shutil.copyfile(
                 ROOT / "site_content/website-analytics.js",
@@ -1014,7 +1117,7 @@ def build(
                 html = html.replace(
                     footer(), footer(analytics_preferences(route, enabled_analytics)), 1
                 )
-            html = canonicalize_links(html, route)
+            html = canonicalize_links(html, route, redirects | ASSET_REDIRECTS)
             if not fixture:
                 html = html.replace(header(), header(marketing=True))
             if preview and 'name="robots"' not in html:
@@ -1026,7 +1129,8 @@ def build(
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(html)
         (staged / "blog/feed.xml").write_bytes(rss(entries))
-        report = check_pages(pages, redirects, preview=preview)
+        assets = {"/" + str(file.relative_to(staged)) for file in staged.rglob("*") if file.is_file()}
+        report = check_pages(pages, redirects | ASSET_REDIRECTS, assets, preview=preview)
         root = Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
         for entry in report:
             if entry["indexed"]:
@@ -1047,10 +1151,13 @@ def build(
             not (staged / new.lstrip("/")).is_file() for new in ASSET_REDIRECTS.values()
         ):
             raise ValueError("Missing static asset redirect destination")
+        all_redirects = redirects | ASSET_REDIRECTS | {"/404": NOT_FOUND_PATH, "/404.html": NOT_FOUND_PATH}
+        if NOT_FOUND_PATH in pages or NOT_FOUND_PATH in all_redirects or len(all_redirects) > 2000:
+            raise ValueError("Invalid static redirect manifest")
         (staged / "_redirects").write_text(
             "".join(
                 f"{old} {new} 301\n"
-                for old, new in sorted((redirects | ASSET_REDIRECTS).items())
+                for old, new in sorted(all_redirects.items())
             )
         )
         headers = (
