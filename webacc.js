@@ -7,6 +7,12 @@ let customer;
 let challenge;
 let changingEmail = false;
 let privacyVersion;
+const challengeFields = new Map();
+const challengeActions = {
+  auth_start: 'request a sign-in code',
+  auth_recover: 'recover your account',
+  email_change: 'change your email address',
+};
 
 async function api(path, method = 'GET', payload) {
   const headers = {};
@@ -16,7 +22,12 @@ async function api(path, method = 'GET', payload) {
     method, headers, body: payload === undefined ? undefined : JSON.stringify(payload),
     credentials: 'same-origin', redirect: 'error', cache: 'no-store',
   });
-  if (!response.ok) throw new Error(String(response.status));
+  if (!response.ok) {
+    const error = new Error(String(response.status));
+    const detail = await response.json().catch(() => null);
+    error.code = detail?.error;
+    throw error;
+  }
   if (response.status === 204) return undefined;
   return response.json();
 }
@@ -44,7 +55,12 @@ function operation(target, action) {
         422: 'Use a synthetic .test email address and check the form fields.',
         429: 'Too many attempts. Try again later.',
       };
-      status(messages[error.message] || 'The local service is unavailable. Try again.');
+      const challengeErrors = {
+        challenge_required: 'Complete a new local verification check and try again.',
+        challenge_invalid: 'The local verification check expired or was already used. Complete a new check.',
+        challenge_unavailable: 'The local verification check is unavailable. Try again.',
+      };
+      status(challengeErrors[error.code] || messages[error.message] || 'The local service is unavailable. Try again.');
     } finally {
       controls.forEach((button) => { button.disabled = false; });
     }
@@ -60,6 +76,59 @@ function textElement(tag, value) {
   const element = document.createElement(tag);
   element.textContent = value;
   return element;
+}
+
+function addFixtureChallenge(form) {
+  if (!form) return;
+  const field = document.createElement('fieldset');
+  const explanation = textElement('p', '');
+  const button = textElement('button', 'Complete local verification check');
+  button.type = 'button';
+  explanation.id = `${form.id}-challenge-status`;
+  explanation.setAttribute('role', 'status');
+  button.setAttribute('aria-describedby', explanation.id);
+  field.hidden = true;
+  field.append(textElement('legend', 'Local verification check'), explanation, button);
+  form.insertBefore(field, form.querySelector('button'));
+  const state = { field, explanation, button, action: undefined, token: undefined };
+  challengeFields.set(form, state);
+  button.addEventListener('click', operation(button, async () => {
+    state.token = undefined;
+    explanation.textContent = 'Preparing a synthetic verification check…';
+    try {
+      const result = await api('/fixture/turnstile', 'POST', { action: state.action });
+      state.token = result.token;
+      explanation.textContent = 'Local check complete. Submit the account form again.';
+    } catch (error) {
+      explanation.textContent = 'The local check could not complete. Use the same button to retry.';
+      throw error;
+    }
+  }));
+}
+
+async function requestPasswordless(form, endpoint, action, email) {
+  const state = challengeFields.get(form);
+  if (!state) return api(endpoint, 'POST', { email });
+  if (!state.token || state.action !== action) {
+    state.action = action;
+    state.token = undefined;
+    state.field.hidden = false;
+    state.explanation.textContent = `Complete the local verification check to ${challengeActions[action]}.`;
+    status('Local verification is required.');
+    requestAnimationFrame(() => state.button.focus());
+    return null;
+  }
+  const token = state.token;
+  state.token = undefined;
+  try {
+    const response = await api(endpoint, 'POST', { email, turnstile_token: token });
+    state.field.hidden = true;
+    return response;
+  } catch (error) {
+    state.explanation.textContent = 'Complete a new check to retry.';
+    requestAnimationFrame(() => state.button.focus());
+    throw error;
+  }
 }
 
 function renderDevices() {
@@ -138,6 +207,10 @@ if (!loopback) {
   api('/status').then(async (result) => {
     if (result.mode !== 'fixture') throw new Error('Fixture service is unavailable');
     privacyVersion = result.privacy_version;
+    if (result.turnstile === 'fixture') {
+      addFixtureChallenge(get('email'));
+      addFixtureChallenge(get('change-email'));
+    }
     if (main.dataset.page === 'unsubscribe') {
       show('unsubscribe', true);
       status('Use your local fixture unsubscribe token.');
@@ -148,17 +221,22 @@ if (!loopback) {
 }
 
 bind('email', 'submit', async (event) => {
+  const recover = event.submitter?.value === 'recover';
+  const endpoint = recover ? '/auth/recover' : '/auth/start';
+  const result = await requestPasswordless(get('email'), endpoint, recover ? 'auth_recover' : 'auth_start', get('address').value);
+  if (!result) return;
   changingEmail = false;
-  const endpoint = event.submitter?.value === 'recover' ? '/auth/recover' : '/auth/start';
-  ({ challenge } = await api(endpoint, 'POST', { email: get('address').value }));
+  challenge = result.challenge;
   show('email', false);
   show('code', true);
   get('verification').focus();
   status('A verification code is ready in the local fixture mailbox.');
 });
 bind('change-email', 'submit', async () => {
+  const result = await requestPasswordless(get('change-email'), '/me/email/start', 'email_change', get('new-address').value);
+  if (!result) return;
   changingEmail = true;
-  ({ challenge } = await api('/me/email/start', 'POST', { email: get('new-address').value }));
+  challenge = result.challenge;
   show('customer', false);
   show('code', true);
   get('verification').focus();

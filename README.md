@@ -53,3 +53,14 @@ a fresh same-origin HEAD of the current canonical public page. No packaged
 file sets that header. The reviewed edge policy must withhold it in the EEA,
 UK, Switzerland and any unknown region, and outside the agreed page set.
 Verify the live response and consent behavior before either integration is enabled.
+
+### Synthetic account form challenge
+
+The local fixture service can explicitly enable a synthetic Turnstile
+exercise. On an eligible form, request a code, complete the local
+verification check, then submit the original form again. The control uses
+the existing status and keyboard flow and offers the same button after a
+failure. Signup and sign-in share the same action. Recovery and signed-in
+email changes use separate action scopes. The client asks only the
+loopback account service for a mock token. The marketing build excludes
+the account client and presents only the early-access email route.
