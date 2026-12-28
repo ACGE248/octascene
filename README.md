@@ -26,3 +26,29 @@ The build emits canonical `/blog/` and `/docs/` directories. Existing `/learn/` 
 - `--profile staging` uses marketing-only pages and excludes every page from indexing. A hosted staging environment also requires its own access controls and isolated services.
 
 `site_content/cloudflare-assets.example.json` is a manual release template, kept outside upload output. It assumes the qualified static directory is named `site/` next to the reviewed configuration. The template does not include a deployment hook, remote endpoint, credential, domain binding or CI workflow.
+
+### Optional website analytics
+
+The standard marketing build ships no analytics loader, provider IDs or consent UI.
+The footer and Learning Center use ordinary links to the official OctaScene
+YouTube channel. The homepage identifies the same channel in Organization JSON-LD.
+
+After separate approval, copy `site_content/analytics.example.json` outside
+the checkout and set only the approved public IDs. Build with
+`--profile marketing --analytics-config /path/to/reviewed.json`.
+Use `null` for any disabled provider. Fixture and staging builds reject
+this configuration.
+
+Only the canonical HTTPS apex can show website analytics preferences or load
+a provider. Main public pages, Learning Center guides and published articles
+can carry the consent controls. Account, download, unsubscribe, privacy,
+terms, error, and blog search or taxonomy pages do not carry the loader.
+Website analytics uses versioned, browser-local affirmative consent that
+expires after 180 days. GA4 requires the owner's terms acceptance, a dedicated
+web stream with Enhanced Measurement disabled, and basic consent behavior.
+Cloudflare requires manual snippet mode, with automatic injection disabled.
+The manual beacon also requires `X-OctaScene-Cloudflare-Analytics: allowed` on
+a fresh same-origin HEAD of the current canonical public page. No packaged
+file sets that header. The reviewed edge policy must withhold it in the EEA,
+UK, Switzerland and any unknown region, and outside the agreed page set.
+Verify the live response and consent behavior before either integration is enabled.

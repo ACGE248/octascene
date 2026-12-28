@@ -19,6 +19,25 @@ from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = "https://octascene.com"
+YOUTUBE = "https://www.youtube.com/@octascene"
+ANALYTICS_IDS = {
+    "cloudflare_token": r"[a-f0-9]{32}",
+    "ga4_measurement_id": r"G-[A-Z0-9]{5,24}",
+}
+ANALYTICS_PUBLIC_PAGES = {
+    "/",
+    "/features",
+    "/showcase",
+    "/roadmap",
+    "/blog/",
+    "/early-access",
+    "/features/project-script",
+    "/features/narration",
+    "/features/director",
+    "/features/generation-review",
+    "/features/timeline-validation",
+    "/features/reliability-export",
+}
 KEY = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 PRIVATE = {
     "account.html",
@@ -237,13 +256,66 @@ def header(*, marketing=False):
     )
 
 
-def footer():
+def youtube_link(label):
+    return f'<a href="{YOUTUBE}" rel="noreferrer">{escape(label)}</a>'
+
+
+def footer(preferences=""):
     return (
         '<footer class="webacc-footer"><a href="/">OctaScene</a><nav aria-label="Resources">'
         '<a href="/docs/">Documentation</a><a href="/blog/feed.xml">RSS</a>'
-        '<a href="mailto:support@octascene.com">Support</a><a href="/privacy">Privacy draft</a>'
+        + youtube_link("YouTube")
+        + '<a href="mailto:support@octascene.com">Support</a><a href="/privacy">Privacy draft</a>'
         '<a href="/terms">Terms draft</a></nav>'
-        '<a href="mailto:support@octascene.com?subject=OctaScene%20Early%20Access">Email us about early access</a></footer>'
+        '<a href="mailto:support@octascene.com?subject=OctaScene%20Early%20Access">Email us about early access</a>'
+        + preferences
+        + "</footer>"
+    )
+
+
+def read_analytics(path, profile):
+    if path is None:
+        return {}
+    if profile != "marketing":
+        raise ValueError(
+            "Analytics configuration is only accepted by the marketing profile"
+        )
+    data = json.loads(path.read_text())
+    if not isinstance(data, dict) or data.keys() - ANALYTICS_IDS.keys():
+        raise ValueError("Unknown website analytics settings")
+    enabled = {}
+    for name, identifier in data.items():
+        if identifier is None:
+            continue
+        if not isinstance(identifier, str) or not re.fullmatch(
+            ANALYTICS_IDS[name], identifier
+        ):
+            raise ValueError(f"Invalid website analytics setting: {name}")
+        enabled[name] = identifier
+    return enabled
+
+
+def analytics_preferences(route, enabled):
+    cloudflare = enabled.get("cloudflare_token", "")
+    google = enabled.get("ga4_measurement_id", "")
+    providers = " and ".join(
+        name
+        for name, identifier in (
+            ("Cloudflare Web Analytics", cloudflare),
+            ("Google Analytics", google),
+        )
+        if identifier
+    )
+    return (
+        f'<details class="website-analytics" data-route="{route}" '
+        f'data-cloudflare="{cloudflare}" data-ga4="{google}" hidden>'
+        "<summary>Website analytics preferences</summary>"
+        f"<p>Allow optional measurement of public pages with {providers}? "
+        "This choice applies to this browser and is separate from desktop analytics.</p>"
+        '<div class="analytics-actions"><button type="button" data-allow>Allow analytics</button>'
+        '<button type="button" data-decline>Keep analytics off</button></div>'
+        '<p role="status"></p></details>'
+        '<script src="/website-analytics.js" defer></script>'
     )
 
 
@@ -590,7 +662,14 @@ def learn_pages():
     )
     yield (
         "/docs/",
-        landing.replace("<form data-search>", hierarchy + "<form data-search>", 1),
+        landing.replace(
+            "<form data-search>",
+            hierarchy
+            + "<p>"
+            + youtube_link("OctaScene on YouTube")
+            + "</p><form data-search>",
+            1,
+        ),
     )
     for index, item in enumerate(entries):
         body, _ = safe_markdown(item["body"])
@@ -749,11 +828,12 @@ def copy_assets(output, *, fixture):
                     )
 
 
-def build(output, projection=None, *, profile="fixture"):
+def build(output, projection=None, *, profile="fixture", analytics_config=None):
     if profile not in {"fixture", "marketing", "staging"}:
         raise ValueError("Unknown website build profile")
     fixture = profile == "fixture"
     preview = profile == "staging"
+    enabled_analytics = read_analytics(analytics_config, profile)
     redirects = dict(REDIRECTS)
     entries = approved_articles(projection)
     pages = {}
@@ -789,6 +869,7 @@ def build(output, projection=None, *, profile="fixture"):
                     "name": "OctaScene",
                     "url": SITE,
                     "logo": SITE + "/assets/logo-current.png",
+                    "sameAs": [YOUTUBE],
                 }
             )
             extra += schema(
@@ -830,6 +911,20 @@ def build(output, projection=None, *, profile="fixture"):
                 lambda match: responsive_image(match[1], match[2]),
                 html,
             )
+        if '<footer class="webacc-footer">' in html:
+            html = re.sub(
+                r'<footer class="webacc-footer">.*?</footer>',
+                lambda _match: footer(),
+                html,
+                count=1,
+                flags=re.DOTALL,
+            )
+        else:
+            if 'href="webacc.css"' not in html:
+                html = html.replace(
+                    "</head>", '<link rel="stylesheet" href="/webacc.css"></head>'
+                )
+            html = html.replace("</body>", footer() + "</body>")
         pages[route] = html
 
     topics = {}
@@ -896,6 +991,11 @@ def build(output, projection=None, *, profile="fixture"):
         private=True,
     )
 
+    analytics_routes = (
+        ANALYTICS_PUBLIC_PAGES
+        | guides.keys()
+        | {article["route"] for article in entries}
+    )
     output = output.resolve()
     if output.exists():
         raise ValueError("Build output must be a new directory")
@@ -906,7 +1006,20 @@ def build(output, projection=None, *, profile="fixture"):
         staged = Path(temporary) / "site"
         staged.mkdir()
         copy_assets(staged, fixture=fixture)
+        if enabled_analytics:
+            shutil.copyfile(
+                ROOT / "site_content/website-analytics.js",
+                staged / "website-analytics.js",
+            )
         for route, html in pages.items():
+            if (
+                enabled_analytics
+                and route in analytics_routes
+                and 'name="robots"' not in html
+            ):
+                html = html.replace(
+                    footer(), footer(analytics_preferences(route, enabled_analytics)), 1
+                )
             html = canonicalize_links(html, route)
             if not fixture:
                 html = html.replace(header(), header(marketing=True))
@@ -940,9 +1053,12 @@ def build(output, projection=None, *, profile="fixture"):
             "".join(f"{old} {new} 301\n" for old, new in sorted(redirects.items()))
         )
         headers = (
-            "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n"
-            "  Cache-Control: no-cache\n"
+            "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin\n"
+            "  Cache-Control: no-cache, no-transform\n"
+            "  X-DNS-Prefetch-Control: off\n"
         )
+        if not enabled_analytics and not fixture:
+            headers += "  Content-Security-Policy: script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'\n"
         if preview:
             headers += "  X-Robots-Tag: noindex, nofollow\n"
         headers += (
@@ -959,6 +1075,11 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--published", type=Path)
     parser.add_argument(
+        "--analytics-config",
+        type=Path,
+        help="Explicit opt-in marketing build with reviewed public provider identifiers",
+    )
+    parser.add_argument(
         "--profile", choices=("fixture", "marketing", "staging"), default="fixture"
     )
     parser.add_argument(
@@ -969,6 +1090,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.report and args.report.resolve().is_relative_to(args.output.resolve()):
         parser.error("Store audit reports outside publishable output")
-    report = build(args.output, args.published, profile=args.profile)
+    report = build(
+        args.output,
+        args.published,
+        profile=args.profile,
+        analytics_config=args.analytics_config,
+    )
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + "\n")
