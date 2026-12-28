@@ -281,18 +281,22 @@ def read_analytics(path, profile):
             "Analytics configuration is only accepted by the marketing profile"
         )
     data = json.loads(path.read_text())
-    if not isinstance(data, dict) or data.keys() - ANALYTICS_IDS.keys():
+    if not isinstance(data, dict) or data.keys() - (
+        ANALYTICS_IDS.keys() | {"production_enabled"}
+    ):
         raise ValueError("Unknown website analytics settings")
+    production_enabled = data.get("production_enabled", False)
+    if not isinstance(production_enabled, bool):
+        raise TypeError("Website analytics production_enabled must be true or false")
     enabled = {}
-    for name, identifier in data.items():
+    for name, pattern in ANALYTICS_IDS.items():
+        identifier = data.get(name)
         if identifier is None:
             continue
-        if not isinstance(identifier, str) or not re.fullmatch(
-            ANALYTICS_IDS[name], identifier
-        ):
+        if not isinstance(identifier, str) or not re.fullmatch(pattern, identifier):
             raise ValueError(f"Invalid website analytics setting: {name}")
         enabled[name] = identifier
-    return enabled
+    return enabled if production_enabled else {}
 
 
 def analytics_preferences(route, enabled):
