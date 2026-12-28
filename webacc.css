@@ -1,0 +1,89 @@
+.webacc-header {
+  height: auto;
+  min-height: 64px;
+  flex-wrap: wrap;
+  gap: .75rem 1.5rem;
+  padding-block: .75rem;
+}
+
+.webacc-header nav, .webacc-footer, .webacc-footer nav {
+  display: flex;
+  gap: .75rem 1.25rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.webacc-header nav a[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.webacc-main {
+  width: min(64rem, 90%);
+  margin: clamp(2rem, 7vw, 6rem) auto;
+  line-height: 1.65;
+}
+
+.webacc-main h1 { font-size: clamp(2.25rem, 6vw, 4.25rem); line-height: 1.1; }
+.webacc-main h2 { margin-top: 2rem; }
+.webacc-main p { max-width: 65ch; overflow-wrap: anywhere; }
+.webacc-lead { font-size: 1.2rem; }
+.webacc-caption { width: 90%; max-width: 82rem; margin: 1rem auto; }
+.webacc-main a:not(.secondary-button) { text-decoration: underline; text-underline-offset: .2em; }
+.webacc-footer { border-top: 1px solid currentColor; justify-content: space-between; padding: 1.5rem 5%; }
+.webacc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1rem; }
+.webacc-cards figure { margin: 0; }
+.webacc-cards img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .75rem; }
+.webacc-main form { display: grid; max-width: 34rem; gap: .6rem; margin-block: 1rem; }
+.webacc-main [hidden] { display: none; }
+.webacc-main input:not([type="checkbox"]), .webacc-main select, .webacc-main button {
+  border: 1px solid currentColor;
+  border-radius: .5rem;
+  padding: .6rem .8rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  font: inherit;
+}
+
+.webacc-main input:not([type="checkbox"]), .webacc-main select {
+  color: inherit;
+  background: transparent;
+  color-scheme: dark;
+}
+
+.webacc-main button { cursor: pointer; width: fit-content; }
+.webacc-main button:disabled { cursor: wait; opacity: .65; }
+.webacc-main :focus-visible, .webacc-header :focus-visible, .webacc-footer :focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: .2rem;
+}
+
+@media (max-width: 620px) {
+  .webacc-header { position: static; }
+  .webacc-header nav a, .webacc-footer nav a { padding-block: .35rem; }
+}
+
+.webacc-header {
+  display: flex;
+  justify-content: space-between;
+}
+
+.webacc-header nav a, .webacc-footer a, .webacc-main a:not(.primary-button):not(.secondary-button) {
+  color: var(--text);
+}
+
+.webacc-header nav a:hover, .webacc-footer a:hover, .webacc-main a:not(.primary-button):not(.secondary-button):hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.webacc-main textarea {
+  max-width: 100%;
+  min-height: 3rem;
+  padding: .6rem .8rem;
+  border: 1px solid var(--muted);
+  border-radius: .5rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg2);
+}

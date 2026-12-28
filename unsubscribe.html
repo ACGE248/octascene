@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex"><meta name="description" content="Manage an optional newsletter subscription with an unsubscribe token.">
+  <title>Unsubscribe from OctaScene news</title>
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="webacc.css">
+</head>
+<body>
+<header class="site-header webacc-header"><a class="brand" href="/"><img src="/assets/logo-current.png" alt="" width="36" height="36">OctaScene</a><nav aria-label="Primary navigation"><a href="/">Home</a><a href="/account.html">My Account</a></nav></header>
+<main class="webacc-main" data-page="unsubscribe">
+  <h1>Unsubscribe from OctaScene news</h1>
+  <p>Newsletter preferences are separate from your account and beta access.</p>
+  <p role="status" id="status">Checking account service availability…</p>
+  <form id="unsubscribe" hidden>
+    <label for="unsubscribe-token">Unsubscribe token</label>
+    <input name="token" id="unsubscribe-token" minlength="20" maxlength="128" required autocomplete="off">
+    <button>Unsubscribe</button>
+  </form>
+  <p><a href="/account.html">Manage newsletter preferences in My Account</a></p>
+</main>
+<script type="module" src="webacc.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Downloads · OctaScene</title>
+  <meta name="description" content="Check availability for your platform and approved account.">
+  <link rel="icon" href="assets/favicon-64.png">
+  <link rel="stylesheet" href="styles.css">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Downloads">
+  <meta property="og:description" content="Check availability for your platform and approved account.">
+  <meta property="og:url" content="https://octascene.com/downloads.html">
+  <meta property="og:image" content="https://octascene.com/assets/hero-left.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="webacc.css">
+</head>
+<body>
+  <header class="site-header webacc-header">
+    <a class="brand" href="index.html"><img src="assets/logo-current.png" alt="" /><span>OctaScene</span></a>
+    <nav aria-label="Primary navigation"><a href="index.html">Home</a>
+      <a href="features.html">Features</a>
+      <a href="showcase.html">Showcase</a>
+      <a href="roadmap.html">Roadmap</a>
+      <a href="early-access.html">Early Access</a>
+      <a href="downloads.html" aria-current="page">Downloads</a>
+      <a href="account.html">My Account</a></nav>
+  </header>
+  <main class="webacc-main" data-page="downloads">
+    <h1>Downloads</h1>
+
+<p class="webacc-lead">Qualified Creator Beta installers appear here when they are available for approved accounts.</p>
+<p id="status" role="status">Checking account service availability…</p>
+<p><a href="account.html">Sign in</a> · <a href="early-access.html">Check beta access</a></p>
+<form id="platform" hidden>
+  <label for="os">Operating system</label><select id="os" name="os"><option value="macos">macOS</option><option value="windows">Windows</option><option value="linux">Linux</option></select>
+  <label for="architecture">Processor</label><select id="architecture" name="arch"><option value="arm64">ARM 64-bit</option><option value="x86_64">Intel or AMD 64-bit</option></select>
+  <label for="os-version">OS version</label><input id="os-version" name="os_version" placeholder="15.0" required pattern="[0-9]+(\.[0-9]+){0,2}" maxlength="20">
+  <button class="primary-button">Find compatible release</button>
+</form>
+<div id="release"></div>
+  </main>
+  <footer class="webacc-footer">
+    <a href="index.html">OctaScene</a>
+    <nav aria-label="Resources">
+      <a href="guide.html">Documentation</a><a href="mailto:support@octascene.com">Support</a>
+      <a href="privacy.html">Privacy draft</a><a href="terms.html">Terms draft</a>
+    </nav>
+    <a href="mailto:support@octascene.com?subject=OctaScene%20Early%20Access">Email us about early access</a>
+  </footer>
+  <script type="module" src="webacc.js"></script>
+</body>
+</html>

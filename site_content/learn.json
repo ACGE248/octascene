@@ -1,0 +1,210 @@
+[
+  {
+    "slug": "getting-started",
+    "title": "Getting started",
+    "description": "Set up a small documentary project and run a first local production pass.",
+    "categories": [
+      "start"
+    ],
+    "body": "Start with one chapter, a working script and a small folder of media you have permission to use. In OctaScene, create a local project, add the script, review the planned shots, then bring one approved image or clip into the editor.\n\n## Try an early export\n\nCut 20–30 seconds with narration and a title. Export it to a folder you can find, then watch the actual file to check sound, timing and legibility.",
+    "related": [
+      "script-editing",
+      "rendering-export"
+    ]
+  },
+  {
+    "slug": "installation",
+    "title": "Installation",
+    "description": "Check qualification and learn how to preserve your work during installation.",
+    "categories": [
+      "start"
+    ],
+    "body": "## Choose the right candidate\n\nOctaScene prepares controlled Creator Beta access. Check [Downloads](/downloads.html) for a qualified installer for your account and platform. A preview download is a synthetic file. Availability, compatibility and signing are separate release decisions.\n\n## Preserve your work\n\nKeep a separate copy of the project database and original media. Confirm the backup opens before replacing an installed build. Follow the instructions attached to the exact release; avoid copying credentials or providers into a new configuration by default.",
+    "related": [
+      "system-requirements",
+      "beta-access"
+    ]
+  },
+  {
+    "slug": "system-requirements",
+    "title": "System requirements",
+    "description": "Understand what to verify before running a local documentary production.",
+    "categories": [
+      "start"
+    ],
+    "body": "Use the minimum OS and processor architecture declared by the specific qualified release. macOS is the first planned distribution target. A source preview or synthetic release is not evidence of general installer compatibility.\n\n## Plan storage and rendering\n\nAllow room for original media, derivatives, backups and output. A short export with the same codec and frame size as the final edit is a useful way to check your configuration. Connected providers have their own hardware, connectivity and account requirements.",
+    "related": [
+      "installation",
+      "rendering-export"
+    ]
+  },
+  {
+    "slug": "account-registration",
+    "title": "Account registration",
+    "description": "Understand passwordless verification and fixture account setup.",
+    "categories": [
+      "start"
+    ],
+    "body": "Open [My Account](/account.html) and use the registered email address. The local preview accepts synthetic addresses ending in .test and its mailbox supplies a temporary code. Verification proves control of the account address. Follow the separate beta-access step to request approval.\n\n## If a code expires\n\nRequest a new code and use its corresponding message. A verification code is single-use. During account recovery, verify the existing registered address.",
+    "related": [
+      "beta-access",
+      "privacy-account"
+    ]
+  },
+  {
+    "slug": "beta-access",
+    "title": "Creator Beta access",
+    "description": "Understand requests, approvals and installer availability.",
+    "categories": [
+      "start"
+    ],
+    "body": "Request access from [Early Access](/early-access.html). In a working account preview, verify the address and submit the request. A pending application waits for review. An approved application can enable account access, and qualified downloads still depend on the release channel, OS and architecture.\n\nFor the current public site, the existing email route remains available.",
+    "related": [
+      "account-registration",
+      "installation"
+    ]
+  },
+  {
+    "slug": "production-workflow",
+    "title": "Documentary workflow",
+    "description": "Follow the production sequence from script import to review and delivery.",
+    "categories": [
+      "make"
+    ],
+    "body": "Start with a documentary outline. Turn it into scenes and a shot list. Establish narration timing before deciding whether each shot needs an archive source, graphic, still or new generated clip.\n\n## Separate approval from generation\n\nVerify the planned shots and rights for each source, choose which result advances to the cut, then confirm that the final timeline uses the intended revision. Export and inspect the file independently.",
+    "related": [
+      "getting-started",
+      "storyline-storyboard"
+    ]
+  },
+  {
+    "slug": "script-editing",
+    "title": "Script editing",
+    "description": "Organize narration, chapters and source notes before shot planning.",
+    "categories": [
+      "make"
+    ],
+    "body": "Break the narration into sections around editorial beats. Give each section a clear purpose and retain separate fact-check and source notes. Import supported text or project formats through the current script interface.\n\nWhen changing a line late in production, review its narration, shot timing and dependent scenes before regenerating work.",
+    "related": [
+      "production-workflow",
+      "audio-production"
+    ]
+  },
+  {
+    "slug": "storyline-storyboard",
+    "title": "Storyline and storyboard",
+    "description": "Review story beats, shots and visual continuity.",
+    "categories": [
+      "make"
+    ],
+    "body": "Begin with the story changes the audience needs to understand. Use editable storyboard shots to assign a source, cinematic purpose and timing to those beats. Keep experimental suggestions separate until you choose them.\n\n## Review the sequence\n\nCheck whether each shot adds context, progression or contrast. Keep the selected revision visible in your review notes, especially when iterating on multiple visual candidates.",
+    "related": [
+      "visual-production",
+      "video-editor"
+    ]
+  },
+  {
+    "slug": "visual-production",
+    "title": "Visual production",
+    "description": "Find and review suitable footage, stills and visual alternatives.",
+    "categories": [
+      "make"
+    ],
+    "body": "Decide whether each scene needs a licensed footage clip, user-owned media, a graphic, or an output from an enabled provider. Check provenance and usage rights before including results in the cut.\n\n## Review alternatives\n\nCompare continuity, factual suitability and usefulness in the story. Preserve the verified media source and score generated results as creative candidates.",
+    "related": [
+      "graphics-studio",
+      "byok"
+    ]
+  },
+  {
+    "slug": "audio-production",
+    "title": "Audio production",
+    "description": "Prepare narration and review transitions before mixing.",
+    "categories": [
+      "make"
+    ],
+    "body": "Use a representative section to set pacing before generating or recording a full narration. Review pauses, chapter handoffs and changes in speaker or ambience.\n\n## Keep source and working audio separate\n\nRetain original recordings and make changes on derived tracks. Listen for clipping, intelligibility, repeated fades and masking before the final export.",
+    "related": [
+      "script-editing",
+      "video-editor"
+    ]
+  },
+  {
+    "slug": "graphics-studio",
+    "title": "Graphics Studio",
+    "description": "Plan maps, explanatory graphics and motion for selected scenes.",
+    "categories": [
+      "make"
+    ],
+    "body": "Use graphics when a viewer needs to see a relationship, location, scale or change. Decide what the viewer should learn before styling a chart or animating a map. Check underlying sources and dates.\n\nRender a short segment before placing the result alongside footage. Keep editable source and a separate rendered asset where the workflow supports it.",
+    "related": [
+      "visual-production",
+      "rendering-export"
+    ]
+  },
+  {
+    "slug": "video-editor",
+    "title": "Video Editor",
+    "description": "Assemble approved material and inspect the actual delivery cut.",
+    "categories": [
+      "finish"
+    ],
+    "body": "Add approved narration, footage and graphics to the edit. Review transitions at the cut rather than in isolated shots. Check that placeholder or unavailable media is resolved.\n\n## Confirm the export range\n\nCheck the opening and final frames, track audibility and intended output size. Export a short representative section before starting a long job.",
+    "related": [
+      "audio-production",
+      "rendering-export"
+    ]
+  },
+  {
+    "slug": "rendering-export",
+    "title": "Rendering and export",
+    "description": "Prepare a local render and check the file you intend to deliver.",
+    "categories": [
+      "finish"
+    ],
+    "body": "Confirm the media paths and range are available. Start with a small representative test using the intended output profile. Verify that its audio, captions and visuals show correctly in an independent player.\n\n## Keep provenance\n\nRecord the timeline revision, export settings and output file together. For long deliveries, watch representative transitions and the full program before distribution.",
+    "related": [
+      "video-editor",
+      "troubleshooting"
+    ]
+  },
+  {
+    "slug": "byok",
+    "title": "Bring your own provider",
+    "description": "Understand provider connections and account-specific charges.",
+    "categories": [
+      "finish"
+    ],
+    "body": "Add supported providers through Connections and choose which ones the project can use. Keep provider credentials out of project files, prompts, notes and exports.\n\n## Confirm authorization and spend\n\nProvider capabilities and prices vary. Verify the selected route, credits and applicable cost controls before generation. Account or beta access does not grant provider credits.",
+    "related": [
+      "visual-production",
+      "privacy-account"
+    ]
+  },
+  {
+    "slug": "troubleshooting",
+    "title": "Troubleshooting",
+    "description": "Isolate common media, workspace and export failures.",
+    "categories": [
+      "finish"
+    ],
+    "body": "Reproduce the smallest case. Check the exact action, application version, available space, media availability and output destination. For missing files, confirm the source disks are mounted and use the editor's recovery or relink workflow as appropriate.\n\n## Contact support safely\n\nDescribe the symptom using synthetic examples where possible. Remove paths, credentials, scripts and third-party material before sharing any diagnostic information.",
+    "related": [
+      "rendering-export",
+      "system-requirements"
+    ]
+  },
+  {
+    "slug": "privacy-account",
+    "title": "Privacy and account management",
+    "description": "Manage registered devices, email and optional preferences.",
+    "categories": [
+      "finish"
+    ],
+    "body": "Use [My Account](/account.html) to review email verification and account access in the local preview. You can revoke a registered device or request an account export or deletion when the service is available.\n\n## Optional preferences\n\nUsage analytics and newsletter enrollment are separate choices. Turn either off independently. Review the [privacy draft](/privacy.html) before choosing what to share.",
+    "related": [
+      "account-registration",
+      "byok"
+    ]
+  }
+]

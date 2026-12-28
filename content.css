@@ -1,0 +1,13 @@
+.content-main { max-width: 62rem; }
+.content-main article { max-width: 72ch; }
+.content-main article img { display: block; height: auto; max-width: 100%; }
+.content-crumbs ol, .content-topics { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: 0; }
+.content-crumbs li { list-style: none; }
+.content-crumbs li + li::before { content: "/"; margin-right: .65rem; }
+.content-list { list-style: none; padding: 0; }
+.content-list li { border-top: 1px solid currentColor; margin-top: 1rem; padding: 1rem 0; }
+.content-list h2 { margin: 0; }
+.content-list p { margin: .35rem 0; }
+.content-featured { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .75rem; }
+.content-main pre { padding: 1rem; overflow: auto; }
+.content-main a { overflow-wrap: anywhere; }
