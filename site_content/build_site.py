@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit, urlunsplit
 from xml.etree.ElementTree import Element, SubElement, tostring
 
+from indexnow import MARKETING_ENTRY_ROUTES, inventory, verification_configuration
 from markdown_it import MarkdownIt
 from PIL import Image, ImageOps
 
@@ -23,20 +24,6 @@ YOUTUBE = "https://www.youtube.com/@octascene"
 ANALYTICS_IDS = {
     "cloudflare_token": r"[a-f0-9]{32}",
     "ga4_measurement_id": r"G-[A-Z0-9]{5,24}",
-}
-ANALYTICS_PUBLIC_PAGES = {
-    "/",
-    "/features",
-    "/showcase",
-    "/roadmap",
-    "/blog/",
-    "/early-access",
-    "/features/project-script",
-    "/features/narration",
-    "/features/director",
-    "/features/generation-review",
-    "/features/timeline-validation",
-    "/features/reliability-export",
 }
 KEY = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 PRIVATE = {
@@ -634,15 +621,9 @@ def article_html(article, entries):
 def learn_pages():
     topics = json.loads((ROOT / "site_content/learn.json").read_text())
     entries = [{**item, "route": f"/docs/{slug(item['slug'])}/"} for item in topics]
-    groups = list(
-        dict.fromkeys(
-            (
-                f"#{slug(item['categories'][0])}",
-                item["categories"][0].replace("-", " ").title(),
-            )
-            for item in entries
-        )
-    )
+    first_in_category = {}
+    for item in entries:
+        first_in_category.setdefault(slug(item["categories"][0]), item)
     landing = listing(
         "Learning center",
         "Public guides for organizing, producing and exporting documentaries.",
@@ -652,15 +633,8 @@ def learn_pages():
     hierarchy = (
         '<nav class="content-topics" aria-label="Learning sections">'
         + "".join(
-            f'<a href="/docs/{item["slug"]}/">{escape(label)}</a>'
-            for _, label in groups
-            for item in [
-                next(
-                    entry
-                    for entry in entries
-                    if entry["categories"][0].replace("-", " ").title() == label
-                )
-            ]
+            f'<a href="{item["route"]}">{escape(item["title"] if category == "start" else category.replace("-", " ").title())}</a>'
+            for category, item in first_in_category.items()
         )
         + "</nav>"
     )
@@ -832,12 +806,23 @@ def copy_assets(output, *, fixture):
                     )
 
 
-def build(output, projection=None, *, profile="fixture", analytics_config=None):
+def build(
+    output,
+    projection=None,
+    *,
+    profile="fixture",
+    analytics_config=None,
+    indexnow_config=None,
+    approve_indexnow_verification=False,
+):
     if profile not in {"fixture", "marketing", "staging"}:
         raise ValueError("Unknown website build profile")
     fixture = profile == "fixture"
     preview = profile == "staging"
     enabled_analytics = read_analytics(analytics_config, profile)
+    indexnow = verification_configuration(
+        indexnow_config, profile, approve_indexnow_verification
+    )
     redirects = dict(REDIRECTS)
     entries = approved_articles(projection)
     pages = {}
@@ -996,7 +981,7 @@ def build(output, projection=None, *, profile="fixture", analytics_config=None):
     )
 
     analytics_routes = (
-        ANALYTICS_PUBLIC_PAGES
+        MARKETING_ENTRY_ROUTES
         | guides.keys()
         | {article["route"] for article in entries}
     )
@@ -1070,6 +1055,8 @@ def build(output, projection=None, *, profile="fixture", analytics_config=None):
             "https://:version.:subdomain.workers.dev/*\n  X-Robots-Tag: noindex, nofollow\n"
         )
         (staged / "_headers").write_text(headers)
+        if indexnow:
+            (staged / f"{indexnow.key}.txt").write_text(indexnow.key)
         staged.rename(output)
     return report
 
@@ -1091,7 +1078,21 @@ if __name__ == "__main__":
         type=Path,
         help="Write audit JSON outside the public output directory",
     )
+    parser.add_argument("--indexnow-config", type=Path)
+    parser.add_argument("--approve-indexnow-verification", action="store_true")
+    parser.add_argument(
+        "--indexnow-inventory",
+        type=Path,
+        help="Write marketing publication inventory outside output",
+    )
     args = parser.parse_args()
+    if args.indexnow_inventory:
+        if args.profile != "marketing":
+            parser.error("IndexNow inventories require the marketing profile")
+        if args.indexnow_inventory.resolve().is_relative_to(args.output.resolve()):
+            parser.error("Store the IndexNow inventory outside publishable output")
+        if args.report and args.indexnow_inventory.resolve() == args.report.resolve():
+            parser.error("Use distinct SEO and IndexNow report paths")
     if args.report and args.report.resolve().is_relative_to(args.output.resolve()):
         parser.error("Store audit reports outside publishable output")
     report = build(
@@ -1099,6 +1100,11 @@ if __name__ == "__main__":
         args.published,
         profile=args.profile,
         analytics_config=args.analytics_config,
+        indexnow_config=args.indexnow_config,
+        approve_indexnow_verification=args.approve_indexnow_verification,
     )
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + "\n")
+    if args.indexnow_inventory:
+        snapshot = inventory(report, args.output, route_file)
+        args.indexnow_inventory.write_text(json.dumps(snapshot, indent=2) + "\n")

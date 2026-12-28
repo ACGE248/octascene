@@ -64,3 +64,27 @@ failure. Signup and sign-in share the same action. Recovery and signed-in
 email changes use separate action scopes. The client asks only the
 loopback account service for a mock token. The marketing build excludes
 the account client and presents only the early-access email route.
+
+### Offline IndexNow readiness
+
+The standard marketing, fixture and staging output contains no IndexNow
+verification file. To create an explicit local configuration outside the
+checkout and served directory, run
+`python site_content/indexnow.py new-config /path/to/indexnow.json`.
+The generated configuration starts disabled. No command submits URLs.
+
+Build the marketing profile with `--indexnow-inventory /path/to/output.json`
+to capture the public entry pages, guides and published article
+fingerprints. The inventory stays outside the public output. Compare two
+approved publication inventories with
+`python site_content/indexnow.py plan /path/to/prior.json /path/to/next.json`.
+Use the prior confirmed publication as the baseline. A missing prior
+publication is a review decision, not a reason to notify every URL.
+
+Only after separate owner approval, a marketing build can emit the key
+file using `--indexnow-config /path/to/reviewed.json --approve-indexnow-verification`
+and an explicitly enabled config. Review the exact archive diff before
+publication. Key-file approval, website deployment, and notifications
+are separate owner decisions. Tests exercise bounded retries, deferral and
+deduplication through an injected mock. The repository contains no live
+IndexNow sender.
