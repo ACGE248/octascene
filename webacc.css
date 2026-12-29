@@ -87,3 +87,16 @@
   color: var(--text);
   background: var(--bg2);
 }
+
+.website-analytics { flex-basis: 100%; }
+.website-analytics summary { cursor: pointer; width: fit-content; }
+.analytics-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.analytics-actions button {
+  min-height: 2.75rem;
+  padding: .5rem .75rem;
+  border: 1px solid currentColor;
+  border-radius: .5rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
